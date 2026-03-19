@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f5efe6">
+<title>おくすり記録</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream:   #f5efe6;
+    --cream2:  #ede4d7;
+    --cream3:  #e4d8c8;
+    --warm:    #d4b896;
+    --sand:    #c4a882;
+    --brown:   #7a5c3e;
+    --brown2:  #5c4028;
+    --text:    #3a2e22;
+    --text2:   #7a6a58;
+    --text3:   #b0a090;
+    --ok:      #6a9e6a;
+    --ok-bg:   #eef5ee;
+    --warn:    #c07840;
+    --warn-bg: #fdf3ea;
+    --surface: #fdf8f2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--cream);
+    color: var(--text);
+    font-family: 'Zen Maru Gothic', sans-serif;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--cream3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -20px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, var(--cream2) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .header-illo {
+    width: 52px; height: 52px;
+    background: var(--cream2);
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .header-text h1 {
+    font-family: 'Lora', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--brown2);
+    letter-spacing: 0.3px;
+  }
+
+  .header-text p {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .today-badge {
+    margin-left: auto;
+    background: var(--cream2);
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .today-badge .day {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--brown);
+    line-height: 1;
+  }
+
+  .today-badge .month {
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 1px;
+  }
+
+  /* ── 今日の状態エリア ── */
+  .today-section {
+    padding: 20px 20px 0;
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 12px;
+  }
+
+  /* ── 薬カード（今日） ── */
+  .medicine-today-card {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 12px;
+    border: 1.5px solid var(--cream3);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 2px 12px rgba(122,92,62,0.06);
+    transition: transform 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .medicine-today-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--cream3);
+    border-radius: 20px 20px 0 0;
+    transition: background 0.3s;
+  }
+
+  .medicine-today-card.taken::after { background: var(--ok); }
+
+  .pill-icon {
+    width: 48px; height: 48px;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+
+  .pill-icon.color-0 { background: #fde8d8; }
+  .pill-icon.color-1 { background: #d8eaf5; }
+  .pill-icon.color-2 { background: #e8f0d8; }
+  .pill-icon.color-3 { background: #f0d8f0; }
+  .pill-icon.color-4 { background: #f5f0d0; }
+
+  .medicine-today-card.taken .pill-icon { background: var(--ok-bg); filter: grayscale(0.2); }
+
+  .med-info { flex: 1; min-width: 0; }
+
+  .med-name {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .med-timing {
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  .med-taken-time {
+    font-size: 11px;
+    color: var(--ok);
+    margin-top: 3px;
+    font-weight: 500;
+  }
+
+  .take-btn {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--cream3);
+    background: var(--cream);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    flex-shrink: 0;
+  }
+
+  .take-btn:active { transform: scale(0.88); }
+
+  .take-btn.taken {
+    background: var(--ok);
+    border-color: var(--ok);
+    transform: scale(1.05);
+  }
+
+  /* チェックアニメ */
+  @keyframes checkPop {
+    0%   { transform: scale(0.5); opacity: 0; }
+    70%  { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .take-btn.taken svg { animation: checkPop 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+
+  /* ── 空状態 ── */
+  .empty-today {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 32px 20px;
+    text-align: center;
+    border: 1.5px dashed var(--cream3);
+    margin-bottom: 12px;
+  }
+
+  .empty-today p { font-size: 13px; color: var(--text3); line-height: 1.8; }
+
+  /* ── 進捗バー ── */
+  .progress-wrap {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    border: 1px solid var(--cream3);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .progress-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: var(--cream2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--ok) 0%, #8fc08f 100%);
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.34,1.2,0.64,1);
+  }
+
+  .progress-text {
+    font-size: 13px;
+    color: var(--text2);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  /* ── 区切り ── */
+  .divider {
+    height: 1px;
+    background: var(--cream3);
+    margin: 4px 20px 20px;
+  }
+
+  /* ── 薬登録セクション ── */
+  .register-section {
+    padding: 0 20px;
+  }
+
+  .register-card {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 20px;
+    border: 1.5px solid var(--cream3);
+    box-shadow: 0 2px 12px rgba(122,92,62,0.06);
+    margin-bottom: 12px;
+  }
+
+  .register-card h3 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--brown);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .field-label {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .text-input {
+    width: 100%;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    border: 1.5px solid var(--cream3);
+    border-radius: 12px;
+    background: var(--cream);
+    color: var(--text);
+    outline: none;
+    margin-bottom: 14px;
+    -webkit-appearance: none;
+  }
+
+  .text-input:focus { border-color: var(--warm); background: var(--surface); }
+
+  /* タイミング選択 */
+  .timing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .timing-btn {
+    padding: 10px 6px;
+    border: 1.5px solid var(--cream3);
+    border-radius: 12px;
+    background: var(--cream);
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 12px;
+    color: var(--text2);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+
+  .timing-btn.selected {
+    background: var(--brown);
+    border-color: var(--brown);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  /* 色選択 */
+  .color-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .color-dot {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 2.5px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .color-dot.selected { border-color: var(--brown); transform: scale(1.15); }
+  .color-dot-0 { background: #fde8d8; }
+  .color-dot-1 { background: #d8eaf5; }
+  .color-dot-2 { background: #e8f0d8; }
+  .color-dot-3 { background: #f0d8f0; }
+  .color-dot-4 { background: #f5f0d0; }
+
+  .add-btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--brown);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 14px rgba(122,92,62,0.25);
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .add-btn:active { background: var(--brown2); transform: scale(0.97); }
+
+  /* ── 登録済み薬一覧 ── */
+  .med-list-item {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--cream3);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .med-list-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .med-list-info { flex: 1; min-width: 0; }
+  .med-list-name { font-size: 14px; font-weight: 700; color: var(--text); }
+  .med-list-sub  { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .del-btn {
+    background: none; border: none;
+    cursor: pointer; color: var(--text3);
+    padding: 6px; border-radius: 8px;
+    font-size: 16px; line-height: 1;
+    transition: color 0.15s;
+  }
+  .del-btn:active { color: #c04040; }
+
+  /* ── イラスト装飾 SVG ── */
+  .illo-wrap {
+    text-align: center;
+    padding: 8px 0 4px;
+  }
+
+  /* ── トースト ── */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--brown2); color: #fff;
+    padding: 11px 22px; border-radius: 99px;
+    font-size: 13px; font-weight: 500;
+    opacity: 0; transition: all 0.3s;
+    pointer-events: none; white-space: nowrap;
+    z-index: 999;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── タブ ── */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--cream3);
+    position: sticky; top: 0; z-index: 90;
+  }
+
+  .tab {
+    flex: 1; padding: 13px 8px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--text3);
+    border: none; background: transparent;
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+  }
+
+  .tab.active { color: var(--brown); border-bottom-color: var(--brown); }
+
+  .section { display: none; padding-bottom: 40px; }
+  .section.active { display: block; }
+
+  /* 全記録リスト */
+  .log-day-header {
+    padding: 14px 20px 8px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+
+  .log-item {
+    margin: 0 20px 8px;
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--cream3);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .log-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    flex-shrink: 0;
+  }
+
+  .log-name { font-size: 14px; color: var(--text); flex: 1; }
+  .log-time { font-size: 12px; color: var(--text3); }
+
+  .empty-log {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text3);
+    font-size: 13px;
+    line-height: 2;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-illo">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <!-- pill illustration -->
+        <rect x="6" y="13" width="20" height="9" rx="4.5" fill="#d4b896"/>
+        <rect x="6" y="13" width="10" height="9" rx="4.5" fill="#c4a882"/>
+        <line x1="16" y1="13" x2="16" y2="22" stroke="#f5efe6" stroke-width="1.5"/>
+        <circle cx="24" cy="9" r="4" fill="#fde8d8" stroke="#d4b896" stroke-width="1.5"/>
+        <text x="24" y="12.5" text-anchor="middle" font-size="6" fill="#c4a882">+</text>
+      </svg>
+    </div>
+    <div class="header-text">
+      <h1>おくすり記録</h1>
+      <p>飲み忘れをなくそう</p>
+    </div>
+    <div class="today-badge">
+      <div class="day" id="hdr-day"></div>
+      <div class="month" id="hdr-month"></div>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('today')">☀️ 今日</button>
+  <button class="tab" onclick="switchTab('manage')">💊 薬の管理</button>
+  <button class="tab" onclick="switchTab('log')">📋 記録</button>
+</div>
+
+<!-- 今日タブ -->
+<div id="tab-today" class="section active">
+  <div class="today-section" style="padding-top:20px;">
+
+    <div class="illo-wrap">
+      <svg width="180" height="90" viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- 棚 -->
+        <rect x="20" y="68" width="140" height="6" rx="3" fill="#e4d8c8"/>
+        <!-- 瓶1 -->
+        <rect x="38" y="38" width="22" height="32" rx="4" fill="#fde8d8" stroke="#d4b896" stroke-width="1.5"/>
+        <rect x="42" y="33" width="14" height="8" rx="3" fill="#d4b896"/>
+        <rect x="44" y="50" width="10" height="2" rx="1" fill="#d4b896" opacity="0.5"/>
+        <rect x="44" y="54" width="7" height="2" rx="1" fill="#d4b896" opacity="0.5"/>
+        <!-- 瓶2 -->
+        <rect x="72" y="44" width="18" height="26" rx="4" fill="#d8eaf5" stroke="#aac8e0" stroke-width="1.5"/>
+        <rect x="75" y="39" width="12" height="7" rx="3" fill="#aac8e0"/>
+        <!-- 瓶3 -->
+        <rect x="102" y="36" width="24" height="34" rx="4" fill="#e8f0d8" stroke="#a8c08a" stroke-width="1.5"/>
+        <rect x="106" y="31" width="16" height="8" rx="3" fill="#a8c08a"/>
+        <!-- ハート -->
+        <path d="M85 20 C85 17 82 15 80 17 C78 15 75 17 75 20 C75 23 80 27 80 27 C80 27 85 23 85 20Z" fill="#f0c8c0" opacity="0.7"/>
+        <!-- 星 -->
+        <circle cx="110" cy="18" r="3" fill="#f5e8a0" opacity="0.8"/>
+        <circle cx="50" cy="25" r="2" fill="#d8eaf5" opacity="0.8"/>
+      </svg>
+    </div>
+
+    <div class="section-label">今日の薬・サプリ</div>
+    <div id="progress-wrap" class="progress-wrap" style="display:none;">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="progress-text" id="progress-text">0 / 0</div>
+    </div>
+    <div id="today-list"></div>
+  </div>
+</div>
+
+<!-- 薬管理タブ -->
+<div id="tab-manage" class="section">
+  <div class="register-section" style="padding-top:20px;">
+    <div class="register-card">
+      <h3>💊 新しく追加する</h3>
+
+      <div class="field-label">薬・サプリ名</div>
+      <input class="text-input" type="text" id="med-name" placeholder="例：ビタミンC、胃薬…">
+
+      <div class="field-label">飲むタイミング</div>
+      <div class="timing-grid" id="timing-grid">
+        <button class="timing-btn" onclick="selectTiming(this,'朝')">🌅 朝</button>
+        <button class="timing-btn" onclick="selectTiming(this,'昼')">☀️ 昼</button>
+        <button class="timing-btn" onclick="selectTiming(this,'夜')">🌙 夜</button>
+        <button class="timing-btn" onclick="selectTiming(this,'朝昼')">🌅☀️ 朝昼</button>
+        <button class="timing-btn" onclick="selectTiming(this,'朝夜')">🌅🌙 朝夜</button>
+        <button class="timing-btn" onclick="selectTiming(this,'毎食後')">🍽 毎食後</button>
+      </div>
+
+      <div class="field-label">アイコンカラー</div>
+      <div class="color-row" id="color-row">
+        <div class="color-dot color-dot-0 selected" onclick="selectColor(0)"></div>
+        <div class="color-dot color-dot-1" onclick="selectColor(1)"></div>
+        <div class="color-dot color-dot-2" onclick="selectColor(2)"></div>
+        <div class="color-dot color-dot-3" onclick="selectColor(3)"></div>
+        <div class="color-dot color-dot-4" onclick="selectColor(4)"></div>
+      </div>
+
+      <button class="add-btn" onclick="addMedicine()">追加する</button>
+    </div>
+
+    <div class="section-label" style="padding: 4px 0 10px;">登録済み</div>
+    <div id="med-list"></div>
+  </div>
+</div>
+
+<!-- 記録タブ -->
+<div id="tab-log" class="section">
+  <div id="log-content" style="padding-top:8px;"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── データ ──
+let medicines = JSON.parse(localStorage.getItem('med_medicines') || '[]');
+let logs      = JSON.parse(localStorage.getItem('med_logs') || '[]');
+
+// 今日のキー
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+// ヘッダー日付
+(function() {
+  const d = new Date();
+  document.getElementById('hdr-day').textContent = d.getDate();
+  document.getElementById('hdr-month').textContent =
+    ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()];
+})();
+
+// タブ切替
+function switchTab(tab) {
+  ['today','manage','log'].forEach(t => {
+    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+  });
+  document.querySelectorAll('.tab').forEach((btn,i) =>
+    btn.classList.toggle('active', ['today','manage','log'][i]===tab)
+  );
+  if (tab==='today')  renderToday();
+  if (tab==='manage') renderManage();
+  if (tab==='log')    renderLog();
+}
+
+// ── 今日 ──
+function renderToday() {
+  const list = document.getElementById('today-list');
+  const pw   = document.getElementById('progress-wrap');
+
+  if (!medicines.length) {
+    pw.style.display = 'none';
+    list.innerHTML = `<div class="empty-today">
+      <svg width="60" height="60" viewBox="0 0 60 60" fill="none" style="margin-bottom:12px">
+        <circle cx="30" cy="30" r="28" fill="#f0e8dc"/>
+        <rect x="18" y="26" width="24" height="11" rx="5.5" fill="#d4b896"/>
+        <rect x="18" y="26" width="12" height="11" rx="5.5" fill="#c4a882"/>
+        <line x1="30" y1="26" x2="30" y2="37" stroke="#f5efe6" stroke-width="1.5"/>
+      </svg>
+      <p>薬・サプリが登録されていないよ<br>「薬の管理」タブから追加してね</p>
+    </div>`;
+    return;
+  }
+
+  const tk = todayKey();
+  const takenToday = logs.filter(l => l.date === tk);
+  const takenIds   = takenToday.map(l => l.medId);
+  const total  = medicines.length;
+  const taken  = takenIds.length;
+
+  pw.style.display = 'flex';
+  document.getElementById('progress-fill').style.width = `${total ? taken/total*100 : 0}%`;
+  document.getElementById('progress-text').textContent =
+    taken === total ? `${taken} / ${total} ✓ 完了！` : `${taken} / ${total}`;
+
+  const emojis = ['💊','🌿','🔵','💜','⭐'];
+
+  list.innerHTML = medicines.map(m => {
+    const isTaken = takenIds.includes(m.id);
+    const logEntry = takenToday.find(l => l.medId === m.id);
+    return `<div class="medicine-today-card${isTaken?' taken':''}" id="card-${m.id}">
+      <div class="pill-icon color-${m.color}">${emojis[m.color]||'💊'}</div>
+      <div class="med-info">
+        <div class="med-name">${m.name}</div>
+        <div class="med-timing">${m.timing}</div>
+        ${isTaken && logEntry ? `<div class="med-taken-time">✓ ${logEntry.time} に飲んだ</div>` : ''}
+      </div>
+      <button class="take-btn${isTaken?' taken':''}" onclick="toggleTake('${m.id}')" title="${isTaken?'取り消す':'飲んだ！'}">
+        ${isTaken
+          ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+          : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#b0a090" stroke-width="1.5"/><path d="M8 12h8M12 8v8" stroke="#b0a090" stroke-width="1.5" stroke-linecap="round"/></svg>`
+        }
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function toggleTake(medId) {
+  const tk = todayKey();
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const existing = logs.findIndex(l => l.date===tk && l.medId===medId);
+
+  if (existing >= 0) {
+    logs.splice(existing, 1);
+    showToast('取り消したよ');
+  } else {
+    logs.push({ id: Date.now(), medId, date: tk, time });
+    const med = medicines.find(m => m.id===medId);
+    showToast(`${med?.name || '薬'} を記録したよ ✓`);
+  }
+
+  localStorage.setItem('med_logs', JSON.stringify(logs));
+  renderToday();
+}
+
+// ── 管理 ──
+let selectedTiming = '';
+let selectedColor  = 0;
+
+function selectTiming(btn, val) {
+  selectedTiming = val;
+  document.querySelectorAll('.timing-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+
+function selectColor(idx) {
+  selectedColor = idx;
+  document.querySelectorAll('.color-dot').forEach((d,i) => d.classList.toggle('selected', i===idx));
+}
+
+function addMedicine() {
+  const name = document.getElementById('med-name').value.trim();
+  if (!name) { showToast('薬の名前を入れてね'); return; }
+  if (!selectedTiming) { showToast('タイミングを選んでね'); return; }
+  medicines.push({ id: Date.now().toString(), name, timing: selectedTiming, color: selectedColor });
+  localStorage.setItem('med_medicines', JSON.stringify(medicines));
+  document.getElementById('med-name').value = '';
+  selectedTiming = '';
+  selectedColor  = 0;
+  document.querySelectorAll('.timing-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.color-dot').forEach((d,i) => d.classList.toggle('selected', i===0));
+  showToast(`${name} を追加したよ！`);
+  renderManage();
+}
+
+function deleteMedicine(id) {
+  medicines = medicines.filter(m => m.id !== id);
+  logs      = logs.filter(l => l.medId !== id);
+  localStorage.setItem('med_medicines', JSON.stringify(medicines));
+  localStorage.setItem('med_logs',      JSON.stringify(logs));
+  showToast('削除したよ');
+  renderManage();
+}
+
+function renderManage() {
+  const el = document.getElementById('med-list');
+  const emojis = ['💊','🌿','🔵','💜','⭐'];
+  if (!medicines.length) {
+    el.innerHTML = '<div class="empty-today" style="margin-bottom:12px;"><p>まだ登録されていないよ</p></div>';
+    return;
+  }
+  el.innerHTML = medicines.map(m => `
+    <div class="med-list-item">
+      <div class="med-list-icon color-${m.color}" style="background:${['#fde8d8','#d8eaf5','#e8f0d8','#f0d8f0','#f5f0d0'][m.color]}">${emojis[m.color]||'💊'}</div>
+      <div class="med-list-info">
+        <div class="med-list-name">${m.name}</div>
+        <div class="med-list-sub">${m.timing}</div>
+      </div>
+      <button class="del-btn" onclick="deleteMedicine('${m.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+// ── 記録 ──
+function renderLog() {
+  const el = document.getElementById('log-content');
+  if (!logs.length) {
+    el.innerHTML = '<div class="empty-log">まだ記録がないよ<br>今日から始めよう！</div>';
+    return;
+  }
+
+  // 日付ごとにグループ
+  const groups = {};
+  [...logs].reverse().forEach(l => {
+    if (!groups[l.date]) groups[l.date] = [];
+    groups[l.date].push(l);
+  });
+
+  el.innerHTML = Object.entries(groups).map(([date, entries]) => {
+    const [y,m,d] = date.split('-');
+    const label = `${m}月${d}日`;
+    const items = entries.map(l => {
+      const med = medicines.find(m => m.id === l.medId);
+      return `<div class="log-item">
+        <div class="log-dot"></div>
+        <div class="log-name">${med?.name || '削除された薬'}</div>
+        <div class="log-time">${l.time}</div>
+      </div>`;
+    }).join('');
+    return `<div class="log-day-header">${label}</div>${items}`;
+  }).join('');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// 初期描画
+renderToday();
+renderManage();
+</script>
+</body>
+</html>
